@@ -8,6 +8,8 @@
 
 ## 一、验证结果总览
 
+### 第一轮（基础链路）
+
 | 环节 | 结果 | 说明 |
 |---|---|---|
 | 工具自检 | ✅ | 硬依赖齐全（Node/ffmpeg/ffprobe/Python/依赖/EAC/Playwright）|
@@ -16,9 +18,16 @@
 | 创建项目 | ✅ | `create --template od-vt-frame-bold-poster` |
 | 实际渲染 | ✅ | 5s @ 30fps → 1920×1080 h264，5.000s / 150 帧 / 352KB |
 | 抽帧目检 | ✅ | 画面有真实内容，非黑屏 |
-| 文案改写 | ⚠️ | 需手工改 `source/index.html`，见下文 |
 
-**结论：链路通，可出片。**
+### 第二轮（改写 + 三风格复合）
+
+| 环节 | 结果 | 说明 |
+|---|---|---|
+| 中文改写渲染 | ✅ | 通过 `/api/jobs` 的 `htmlPath` 参数覆盖模板源码，成功出中文成片 |
+| 三风格复合 | ⚠️ | 3 个不同风格渲染成功并拼成 12s 成片，但 **`mg-styles-15` 族全部缺资源** |
+| 模板可用性实测 | ❗ | 46 条"可渲染"里，实际能跑的远少于 46（见 2.5）|
+
+**结论：链路通，可出片，但「46 条可渲染」不等于「46 条能跑」。**
 
 ---
 
@@ -27,11 +36,8 @@
 ### 2.1 「247 vs 46」是硬约束
 
 - 全部 motion 模板 **247 条**
-- 有渲染源、可 `create` 出片的 **只有 46 条**
+- 标记有渲染源的 **46 条**
 - 其余 201 条（如 `sc-*` video-shotcraft 系列）渲染源为「无」，只能看预览
-
-**影响**：原文档按 247 条的标签分类写「覆盖开场/中段/转场/收尾」，
-但可渲染池里这些标签几乎为空——Intro-outro 仅 1 条。规则已改为**按风格维度复合**。
 
 ### 2.2 可渲染池的真实分类分布
 
@@ -46,32 +52,89 @@ Data-viz      2     概念/Marketing/Intro-outro/Explainer/Ambient 各 1
 
 ### 2.3 模板是英文的
 
-`od-vt-frame-bold-poster` 默认输出：
-
-```
-MANIFESTO                    VOL. 04 · 2026
-Make it
-loud.
-Make it last.
-Every slide should land like a printed page — set in heavy type,
-locked to one red accent, ruled in ink.
-```
-
-**中文项目必须替换全部文案**，否则直接出英文成片。这是原文档没写、实测才发现的坑。
+`od-vt-frame-bold-poster` 默认输出英文文案，中文项目必须改写。
 
 ### 2.4 模板用的是 CSS keyframes，不是 `window.__seek`
 
-技能开头写「每镜是确定性函数 `window.__seek(t)`」，但 open-design 系模板：
-
 - `source/index.html` 里 **没有** `window.__seek`
 - 动画是纯 CSS `@keyframes` + `animation-delay` 时间线
-- 引擎是 `hyperframes`（template.json 的 `engine: hyperframes`）
+- 引擎是 `hyperframes`
 
 **两条渲染路径不通用**：
 - 自建卡片 → 用 `__seek(t)` + `render_frames.js`
 - EAC 模板 → 用 `eac-workbench.mjs render`，走 hyperframes
 
-不要混用，也不要把模板源码当成自建卡片模板来改。
+### 2.5 ❗ 46 条里实际可跑的比例远低于预期
+
+**实测结果（2026-12-07，逐个跑 2–4s）**：
+
+| 模板 | 风格 | 结果 |
+|---|---|---|
+| `od-vt-frame-glitch-title` | Presentation | ✅ |
+| `od-vt-frame-bold-signal` | Presentation | ✅ |
+| `od-vt-frame-bold-poster` | Presentation | ✅ |
+| `od-vt-frame-creative-voltage` | Presentation | ✅ |
+| `od-vt-frame-pentagram-stat` | Data-viz | ✅ |
+| `od-vt-frame-data-chart-nyt` | Data-viz | ✅ |
+| `od-motion-product-promo` | 产品 | ✅ |
+| `od-motion-ui-morph` | 界面 | ✅ |
+| `od-video-shortform` | 短视频 | ✅ |
+| `od-frame-flowchart-sticky` | 信息 | ❌ `waitForFunction` 15s 超时 |
+| `01-flat-vector` | 图形 | ❌ 缺字体 `Fredoka-VF.ttf`、`ResourceHanRoundedCN-Bold.ttf` |
+| `09-bauhaus` | 图形 | ❌ 缺纹理 `Paper001_4K_color.jpg`、`grain_fine_2048.png` |
+| `12-aurora-glass` | 科技 | ❌ 缺纹理 `grain_fine_2048.png` |
+
+**结论：`open-design` 族（`od-*`）9/9 可用；`mg-styles-15` 族（`01-` ~ `22-` 纯数字开头）缺字体与纹理资源，全部不可用。**
+
+> 这意味着**实际可用的风格只有 3–4 类**（Presentation / Data-viz / 产品 / 界面），
+> 而不是标签显示的 8 类。选模板前**必须先跑一次 2s 试渲染**确认资源齐全。
+
+### 2.6 中文改写可行，但有版式问题（已修，附修正值）
+
+通过 `/api/jobs` 传 `htmlPath` 可覆盖模板源码：
+
+```json
+{ "type": "render-template", "projectId": "...",
+  "params": { "templateId": "od-vt-frame-bold-poster",
+              "htmlPath": "custom/tpl-bold-poster-cn/index.html", "duration": 5, "fps": 30 } }
+```
+
+**三个必须同时处理的点**：
+
+1. **文案替换**（英文 → 中文）
+2. **中文字体栈**（原模板用 `Shrikhand`，无中文字形）：
+   ```css
+   font-family: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+   ```
+3. **字号与行高**（英文 150px 换中文会三行重叠）：
+   ```css
+   .head .ln { font-size: 118px; line-height: 1.15; }
+   ```
+   **实测对比**：150px 无 line-height → 三行严重重叠；
+   118px + line-height 1.15 → 层次清晰、不重叠。**建议区间 110–120px**。
+
+**修正后效果**（已验证）：
+```
+每一帧
+可重放。
+可交付。
+```
+三行独立可读，红色强调行位置正确，副文案与页脚均正常。`v2` 版本渲染成功。
+
+### 2.7 工作台实例要与模板目录一致
+
+**实测踩坑**：DSH 插件自带的 EAC 跑在 4173，但它读的是**自己的目录**；
+往 `D:/_prodtools/eac-design-world/custom/` 放的自定义模板，用 4173 实例会报
+`page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at /__film.html`。
+
+**做法**：在目标 EAC 目录下用独立端口启动自己的实例：
+
+```bash
+cd D:/_prodtools/eac-design-world
+EAC_PORT=4174 node src/server.mjs
+```
+
+然后 `EAC_URL=http://127.0.0.1:4174` 再渲染。自定义模板必须放在**该实例的根目录下**。
 
 ---
 
@@ -140,10 +203,39 @@ h264 1920x1080  30fps  5.000s  577kbps  352KB  音频流 0
 
 ---
 
-## 五、复合使用的最小可执行步骤
+## 五、复合使用的最小可执行步骤（实测走通版）
 
-1. `templates --kind motion --renderable --limit 60` 拉全可渲染池
-2. 从 8 个风格类里挑 **≥3 个**，每个 1–2 条
-3. 每条的 `source/index.html` 复制到工程目录后改写：文案、字体、配色、节奏
-4. 逐条 `create` + `render`，时长按分镜定
-5. 用 `frames_to_mp4.py` / `assemble.py` 拼装，其余流程照第三节
+```bash
+# 0. 起一个指向目标目录的实例（DSH 自带的 4173 读它自己的目录，不能用）
+cd D:/_prodtools/eac-design-world
+EAC_PORT=4174 node src/server.mjs
+
+# 1. 拉可渲染池
+EAC_URL=http://127.0.0.1:4174 node scripts/eac-workbench.mjs templates --kind motion --renderable --limit 60
+
+# 2. 逐个 2 秒试渲染，只留 render 成功的
+node scripts/eac-workbench.mjs render --project <id> --template <id> --duration 2
+
+# 3. 从可用模板里挑 ≥3 个不同风格，逐条正式渲染
+node scripts/eac-workbench.mjs render --project <id> --template <id> --duration 4
+
+# 4. 中文改写：复制 source 到 <EAC_ROOT>/custom/<name>/，改文案+字体栈+字号，走 API 渲染
+node render-custom.mjs <projectId> "custom/<name>/index.html" 5
+
+# 5. 拼接
+ffmpeg_concat（reencode=true 统一规格）
+```
+
+### 实测成效（2026-12-07）
+
+| 产出 | 规格 | 说明 |
+|---|---|---|
+| `流程验证_原始模板.mp4` | 5s / 1080p / 352KB | 英文原版 |
+| `改写中文_v2_修复版式.mp4` | 5s / 1080p / 289KB | 中文改写 + 字体栈 + 字号修复 |
+| `复合_Presentation_故障艺术标题.mp4` | 4s | 黑底粗白字 SIGNAL_LOST |
+| `复合_Data-viz_瑞士网格数据.mp4` | 4s | 白底巨型数字 95.7 |
+| `复合_3_大胆信号.mp4` | 4s | 橙色块 Bring your own agent |
+| `复合_三风格成片.mp4` | **12s / 1080p / 452KB** | 三风格拼接，画面差异明显 |
+
+**目检结论**：三风格拼接后画面语言确有差异（黑底故障艺术 / 极简数据 / 暖色块面），
+不存在"同一模板换色"的问题；复合规则有效。
