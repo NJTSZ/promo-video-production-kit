@@ -1,258 +1,255 @@
-# 宣传片制作整合包 · 资源清单与配置指南
+# 宣传片制作整合包
 
-> 用途：把一套"确定性 HTML 逐帧渲染 + ffmpeg 帧级装配"的宣传片制作环境复现给其他人。
-> 快照日期：2026-12-07。文中体积、文件数、版本号均为实测值，非引用估算。
+> **确定性 HTML 逐帧渲染 + ffmpeg 帧级装配** 的完整制作环境。
+> 面向：企业/政务宣传片、会议室展厅循环暖场片、系统产品展示片。
+> 特点：时长精确到帧、图表动画可控、真实素材与图形卡混合、女声旁白+字幕、真实曲目无缝循环。
 
----
-
-## 0. 打包原则：方法内嵌，重型资源给来源
-
-整合包**只内嵌文本方法层**（技能文档、参考方法、授权文件），不内嵌任何二进制、依赖目录、素材与引擎。
-
-原因有三：
-
-1. **体积**：EAC 工作台实测 565.4MB（`vendor/` 308.5MB + `node_modules/` 100.2MB），外部技能素材层 79.84MB，内嵌毫无意义。
-2. **授权**：EAC 为 AGPL-3.0，ffmpeg 为 GPL 构建，内嵌二进制会引入完整源码提供义务，直接给上游链接更稳妥。
-3. **可维护**：链接上游可持续获得更新，快照会过期。
+本仓库是**方法层 + 配置指南**，不含二进制、依赖目录与素材。
 
 ---
 
-## 1. 包内直接包含
+## 快速开始
 
-| 内容 | 体积 | 授权 | 说明 |
-|---|---|---|---|
-| `AI视频制作工具/` 主技能 | 456.1KB / 57 文件 | MIT（自有） | 常驻主文件 17.5KB，19 个参考文档按需读取 |
-| `外部技能精简层/` | 9.8MB / 786 文件 | 见第 4 节 | 11 个外部来源的纯文本方法层，45 个技能单元 |
-| `资源清单.md`（本文件） | — | — | 来源、版本、授权与配置步骤 |
+```bash
+# 1. 克隆
+git clone https://github.com/NJTSZ/promo-video-production-kit.git
+cd promo-video-production-kit
 
-外部技能精简层已**剥离素材与引擎**：原始库 89.59MB → 9.8MB，减少 **89.1%**。保留全部 Markdown 方法论文档与 **38 个授权文件**。
+# 2. 装运行时（详见下方「环境配置」）
+#    Node >= 22  /  Python >= 3.12  /  ffmpeg 7.x  /  git
 
----
-
-## 2. 需自行下载配置的资源
-
-### 2.1 EAC 工作台（核心，必装）
-
-| 项 | 值 |
-|---|---|
-| 名称 | EAC design world |
-| 作用 | 模板库检索、可渲染模板、视觉模板选择页、逐帧渲染宿主 |
-| 上游 | https://github.com/Ebony-Vinyl/EAC-design-world |
-| 实测版本 | `0.6.0`（`package.json`） |
-| 授权 | **AGPL-3.0-or-later** |
-| Node 要求 | `>=22`（本机实测 v24.18.0） |
-| 启动 | `node src/server.mjs`，入口 `http://127.0.0.1:4173/` |
-| 服务方式 | 用户手动启动，脚本只探活与打印地址，不自动拉起 |
-
-配置：
-
-```powershell
-git clone https://github.com/Ebony-Vinyl/EAC-design-world.git
-cd EAC-design-world
-npm install
-node src/server.mjs
+# 3. 装技能
+#    把 AI视频制作工具/ 整个目录复制到你的技能目录
 ```
 
-自检：`node scripts/doctor.mjs`、`node scripts/smoke.mjs`。
+---
 
-第三方组件见上游 `THIRD_PARTY_NOTICES.md`，其中 `vendor/mg-styles-15`（15 种动效风格）为 MIT，上游 https://github.com/Vincentwei1021/mg-styles-15 ，固定 commit `49052d80bfaf9fa8412cc9710530e5e95a3b8d8c`。
+## 仓库结构
 
-### 2.2 运行时
+```
+.
+├── README.md                    ← 你正在看的这份：安装与配置
+├── AI视频制作工具/               ← 主技能（MIT，56 文件）
+│   ├── SKILL.md                 ← 常驻主文件（17.5KB，219 行）先读这个
+│   ├── README.md
+│   ├── UPDATE-NOTES.md
+│   ├── references/              ← 19 个参考文档，按需读取
+│   ├── scripts/                 ← 可执行脚本（见下表）
+│   └── examples/                ← 配置示例
+└── 外部技能精简层/               ← 11 个上游设计/前端技能方法层（786 文件）
+    ├── anthropics-skills/
+    ├── pbakaus-impeccable/       (Apache-2.0)
+    ├── tt-a1i-archify/           (Apache-2.0 + MIT)
+    ├── emilkowalski-skills/
+    ├── cathrynlavery-diagram-design/
+    ├── Leonxlnx-taste-skill/
+    ├── Nutlope-hallmark/
+    ├── nextlevelbuilder-ui-ux-pro-max-skill/
+    ├── zarazhangrui-frontend-slides/
+    ├── VoltAgent-awesome-design-md/
+    └── JCodesMore-ai-website-cloner-template/
+```
 
-| 资源 | 实测版本 | 官方来源 | 配置要点 |
-|---|---|---|---|
-| Node.js | v24.18.0 | https://nodejs.org/ | 须 ≥22 以满足 EAC；本机用 TeleAgent 自带运行时 |
-| npm | 11.16.0 | 随 Node | 安装 EAC 依赖 |
-| Python | 3.12.13 | https://www.python.org/downloads/ | 帧合成、音频、字幕、质检脚本 |
-| git | 本机未安装 | https://git-scm.com/ | 克隆上游仓库时需要 |
+> 详细资源清单、版本号、授权矩阵见云端仓库根目录的 `README.md` 之外，
+> **主技能目录内的 `README.md` 是技能自身说明**，两者不冲突。
 
-### 2.3 媒体工具链
+---
 
-| 资源 | 实测版本 | 来源 | 授权与注意 |
-|---|---|---|---|
-| ffmpeg / ffprobe | 7.1.git，gcc 14.2.0 (MSYS2) | https://ffmpeg.org/download.html （Windows 常用 https://www.gyan.dev/ffmpeg/builds/ 或 https://github.com/BtbN/FFmpeg-Builds ） | 本机构建含 `--enable-gpl --enable-libx264`，**属 GPL 构建**；建议只给下载链接，不内嵌二进制 |
-| 编解码 | libx264、shared DLL | 随构建 | `bin/` 下的 `avcodec-61.dll` 等须与可执行文件同目录 |
-| libass | **本机无** | — | 缺省时字幕走 PIL 透明 PNG + overlay 降级路径 |
+## 环境配置
 
-ffmpeg/ffprobe 须加入 `PATH`。自检：`ffmpeg -version`、`ffprobe -version`。
+### 1. 运行时
 
-### 2.4 Python 依赖
+| 资源 | 版本要求 | 下载 |
+|---|---|---|
+| **Node.js** | ≥ 22（实测 v24.18.0） | https://nodejs.org/ |
+| **npm** | 随 Node（实测 11.16.0） | — |
+| **Python** | ≥ 3.12（实测 3.12.13） | https://www.python.org/downloads/ |
+| **git** | 任意较新版本 | https://git-scm.com/ |
+| **ffmpeg / ffprobe** | 7.x | https://www.gyan.dev/ffmpeg/builds/ 或 https://github.com/BtbN/FFmpeg-Builds |
 
-```powershell
+**ffmpeg 必须加入 `PATH`**，自检：
+
+```bash
+ffmpeg -version
+ffprobe -version
+```
+
+> ⚠️ 本机实测构建含 `--enable-gpl --enable-libx264`，属 **GPL 构建**。
+> 分发时不要内嵌该二进制，只给下载链接。
+
+### 2. Python 依赖
+
+```bash
 pip install pillow==11.3.0 numpy==2.5.4 edge-tts==7.3.1 python-docx==1.2.0 python-pptx==1.0.2
 ```
 
-| 包 | 实测版本 | 用途 |
-|---|---|---|
-| Pillow | 11.3.0 | 字幕 PNG、联络表、图像处理 |
-| NumPy | 2.5.4 | 音频响度与数据处理 |
-| edge-tts | 7.3.1 | 配音合成 |
-| python-docx | 1.2.0 | 分镜与交付文档 |
-| python-pptx | 1.0.2 | 演示稿类产出 |
-
-来源均为 PyPI（https://pypi.org/ ）。
-
-### 2.5 浏览器与渲染
-
-| 资源 | 实测版本 | 来源 | 要点 |
-|---|---|---|---|
-| Playwright | 1.64.1 | https://playwright.dev/ （npm `playwright`） | **渲染硬依赖**；EAC `package.json` 声明 `^1.56.1`，本机实际 1.64.1 |
-| Chromium / Edge / Chrome | 由 Playwright 管理或本机安装 | https://playwright.dev/docs/browsers | 浏览器统一由 Playwright 库管理，JS/Node 不直接创建子进程 |
-
-本机解析方式：`NODE_PATH` 指向 `eac-design-world/node_modules`，且**仅 CommonJS 可用**——`import` 形式会报 `ERR_MODULE_NOT_FOUND`，因为 ESM 不读 `NODE_PATH`。复现时若改用 ESM，需改为正常本地依赖安装。
-
-### 2.6 其他按需资源
-
-| 资源 | 来源 | 说明 |
-|---|---|---|
-| 项目字体 | 按项目授权获取 | 须在本机真实存在；不随包分发 |
-| 免版权素材 | Pixabay 等 | 见技能内 `references/stock-sources.md`，逐条登记来源与授权 |
-| 配乐 | 真实曲目 | 循环片用稳定段截取 + 等功率交叉，禁止简单平铺 |
-
----
-
-## 3. 本地保留、不随包分发
-
-| 内容 | 体积 | 原因 |
-|---|---|---|
-| 外部技能素材/引擎层 | 79.84MB | 示例素材、图标、引擎二进制，方法论不需要 |
-| EAC `vendor/`、`node_modules/` | 408.7MB | 由 `npm install` 与上游仓库还原 |
-| 项目工程、成片、截图 | — | 含项目专属信息，技能目录一律不存 |
-
----
-
-## 4. 授权与分发义务
-
-### 4.1 自有部分
-
-- `AI视频制作工具`：MIT，可自由分发。
-
-### 4.2 外部技能（11 个来源）
-
-| 来源 | 上游 | 授权 | 包内授权文件 |
-|---|---|---|---|
-| pbakaus/impeccable | https://github.com/pbakaus/impeccable | Apache-2.0 | `LICENSE`、`NOTICE.md` |
-| emilkowalski/skills | https://github.com/emilkowalski/skills | MIT © 2026 Emil Kowalski | `LICENSE` |
-| cathrynlavery/diagram-design | https://github.com/cathrynlavery/diagram-design | MIT © 2025 Cathryn Lavery | `LICENSE`、`THIRD_PARTY_LICENSES.md` |
-| Leonxlnx/taste-skill | https://github.com/Leonxlnx/taste-skill | MIT © 2026 Leonxlnx | `LICENSE` |
-| Nutlope/hallmark | https://github.com/Nutlope/hallmark | MIT © 2026 Hallmark contributors | `LICENSE` |
-| tt-a1i/archify | https://github.com/tt-a1i/archify | Apache-2.0 + MIT 双轨 | `LICENSE`、`LICENSE-MIT`、`NOTICE`、`THIRD_PARTY_NOTICES.md` |
-| nextlevelbuilder/ui-ux-pro-max-skill | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | MIT © 2024 Next Level Builder | `LICENSE` |
-| zarazhangrui/frontend-slides | https://github.com/zarazhangrui/frontend-slides | MIT © 2025 Zara Zhang | `LICENSE` |
-| VoltAgent/awesome-design-md | https://github.com/VoltAgent/awesome-design-md | MIT © 2026 VoltAgent | `LICENSE` |
-| JCodesMore/ai-website-cloner-template | https://github.com/JCodesMore/ai-website-cloner-template | MIT © 2025 JCodesMore | `LICENSE`（注意默认分支为 `master`） |
-| anthropics/skills（4 个技能） | https://github.com/anthropics/skills | Apache-2.0 | 各技能目录内 `LICENSE.txt` |
-
-以上 11 个来源均为 **2026-12-07 主干快照**，未固定 commit；复现最新版请直接取上游。
-
-### 4.3 分发时必须做到
-
-1. **MIT**：保留原文 LICENSE 与版权声明，不得删除作者署名。已随各来源目录附带。
-2. **Apache-2.0**：保留 LICENSE 与 NOTICE；**若修改了文件，须在文件中标注修改说明**。
-3. **AGPL-3.0（EAC）**：分发 EAC 本体或其衍生作品须提供完整对应源码、保留 LICENSE 与 THIRD_PARTY_NOTICES、标注修改；**即使不打包、仅架成网络服务对外提供，也触发同等义务**。本整合包只给上游链接，不含 EAC 代码，因此不承担该义务；一旦你改为内嵌，就必须履行。
-4. **GPL 构建的 ffmpeg**：内嵌二进制需提供对应源码获取方式。本包不内嵌。
-
-### 4.4 内容口径提醒
-
-- `VoltAgent/awesome-design-md` 是 100+ 品牌的 DESIGN.md 合集（218 文件、3.9MB），**不是可执行技能**。用作参考时注意：直接套用他人品牌风格会造成同质化，且部分品牌规范可能有独立使用限制。
-- `JCodesMore/ai-website-cloner-template` 用于克隆网页，涉及第三方页面授权与内容真实性，仅建议学习其方法，不建议直接克隆他站上线。
-- `zarazhangrui/frontend-slides` 的 `bold-template-pack/`（71 文件、1.6MB）为现成模板包；若你要求"每片重新推导设计"，应只取 SKILL.md 的方法部分。
-
----
-
-## 5. 本次优化内容
-
-### 5.1 自有技能（此前两轮已完成，本轮复核无回归）
-
-- 常驻主文件 31,269 → **17,526B**（-44%），402 → 219 行。
-- 重复常驻坑表下沉至 `references/pitfalls-full.md`（坑 1–70），正文只留索引。
-- 新增 `references/motion-and-layout-craft.md`：动效七条、版式五条、双通道评估，并列出**明确不适用**的交互 UI 规则。
-- 预备阶段集中问答：首次提问到最后一题答完之间禁止任何其他动作。
-- 目录清洁：无 `__pycache__`、`.pyc`、日志、压缩包、项目产出物；脚本 29 个未改动。
-
-### 5.2 外部技能（本轮新增）
-
-| 优化动作 | 结果 |
+| 包 | 用途 |
 |---|---|
-| 去重 | impeccable 22 个等价副本只取 1 个；ui-ux-pro-max 的 `cli/assets/skills/` 重复副本不取 |
-| 素材分离 | 89.59MB → 9.8MB，**减少 89.1%**，786 文件 |
-| 授权补齐 | 补取 15 个上游 LICENSE/NOTICE，包内授权文件共 38 个 |
-| 按需索引 | 建立 45 个技能单元索引，标注体积与用途，避免全量加载 |
-| 适用性标注 | 标明与既有能力重叠项及不适用项，见第 6 节 |
+| Pillow | 字幕 PNG、联络表、图像处理 |
+| NumPy | 音频响度与数据处理 |
+| edge-tts | 配音合成 |
+| python-docx | 分镜与交付文档 |
+| python-pptx | 演示稿类产出 |
 
----
+### 3. 渲染依赖（关键）
 
-## 6. 外部技能按需索引
+```bash
+npm install playwright
+npx playwright install chromium
+```
 
-**取用通则**：先读该技能的 `SKILL.md`，再按其内部指引读 `references/`；不要一次性加载整个目录。
+Playwright 是**渲染硬依赖**，浏览器统一由它管理。
 
-### 高价值、与常见办公技能不重叠
+> ⚠️ 已知限制：若用 `NODE_PATH` 方式解析，**仅 CommonJS 可用**，
+> `import` 形式会报 `ERR_MODULE_NOT_FOUND`（ESM 不读 `NODE_PATH`）。
+> 推荐改为正常的本地依赖安装。
 
-| 单元 | 文本层体积 | 用途 |
-|---|---|---|
-| emilkowalski `animation-performance` | 13.7KB | 掉帧与渲染性能 |
-| emilkowalski `review-animations` | 18.2KB | 动效审查十标准 |
-| emilkowalski `choreograph` | 25.1KB | 多元素编排与错峰 |
-| emilkowalski `emil-design-eng` | 27.6KB | 设计工程总纲 |
-| pbakaus `impeccable` | 494.3KB | 设计审查、间距与层级方法论（确定性检测引擎不在文本层） |
+### 4. EAC 工作台（核心，必装）
 
-### 与常见内置能力重叠，按需取方法即可
+| 项 | 值 |
+|---|---|
+| 上游 | https://github.com/Ebony-Vinyl/EAC-design-world |
+| 实测版本 | `0.6.0` |
+| 授权 | **AGPL-3.0-or-later** |
+| 作用 | 模板库检索、可渲染模板、视觉模板选择页、逐帧渲染宿主 |
 
-| 单元 | 体积 | 说明 |
-|---|---|---|
-| cathrynlavery `diagram-design` | 882.9KB | 与图表/信息图能力重叠 |
-| tt-a1i `archify` | 829.6KB | 与架构图能力重叠；另含 4 个小技能 |
-| nextlevelbuilder 7 个子技能 | 合计 468KB | 与 UI 设计、文档生成能力重叠 |
-| zarazhangrui `frontend-slides` | 1,618.9KB | 与演示稿能力重叠，含模板包 |
-| VoltAgent 品牌合集 | 3,997.9KB | 品牌参考，非技能 |
-
-### 与视频制作无关，可不取
-
-emilkowalski 的 `write-swift`(41.8KB)、`animate-expo`(34.2KB)、`fix-layout-shift`(26.2KB)、`mobile-native`(16.5KB)、`ask-sonner`(11.7KB)、`gestures`(9.2KB)。
-
-### anthropics 官方 4 个补充
-
-| 单元 | 体积 | 用途 |
-|---|---|---|
-| `algorithmic-art` | 30.4KB | 生成式图形 |
-| `theme-factory` | 19.3KB | 主题体系 |
-| `webapp-testing` | 14.9KB | Playwright 测试 |
-| `brand-guidelines` | 13.3KB | 品牌一致性 |
-
----
-
-## 7. 安装顺序与自检
-
-```powershell
-# 1. 运行时
-node --version      # 须 >=22
-python --version
-ffmpeg -version
-ffprobe -version
-
-# 2. Python 依赖
-pip install pillow numpy edge-tts python-docx python-pptx
-
-# 3. EAC 工作台
+```bash
 git clone https://github.com/Ebony-Vinyl/EAC-design-world.git
 cd EAC-design-world
 npm install
-node scripts/doctor.mjs
-
-# 4. 启动工作台（保持窗口开启）
-node src/server.mjs
-# 浏览器打开 http://127.0.0.1:4173/
-
-# 5. 技能自检
-node scripts/toolcheck.mjs --ensure
+node src/server.mjs          # 入口 http://127.0.0.1:4173/
 ```
 
-交付前以技能内 `python scripts/preflight_check.py 成片.mp4 --expect <秒> --fps 30 --band 30` 做主预检。
+自检：
+
+```bash
+node scripts/doctor.mjs
+node scripts/smoke.mjs
+```
+
+> ⚠️ **AGPL-3.0 义务**：如果你分发 EAC 本体或其衍生作品，
+> 须提供完整对应源码、保留 LICENSE 与 THIRD_PARTY_NOTICES、标注修改。
+> 即使不打包、仅架成网络服务对外提供，也触发同等义务。
+> 本仓库只给上游链接，不含 EAC 代码，因此不承担该义务。
+
+### 5. 可选：字幕工具
+
+本机实测 **无 libass**。缺少时字幕走 `PIL 透明 PNG + overlay` 降级路径，
+技能内的 `scripts/build_subs.py` 已支持该路径，无需额外安装。
 
 ---
 
-## 8. 脱敏说明
+## 主技能脚本速查
 
-本清单不含真实用户名、客户名、内部系统清单或项目内情；示例路径一律使用占位写法。分发前请再次确认包内无工程文件、成片、截图与项目专属视觉资产。
+| 脚本 | 语言 | 用途 |
+|---|---|---|
+| `assemble.py` | Python | 帧序列 + 音频合成成片 |
+| `frames_to_mp4.py` | Python | 帧目录转 MP4 |
+| `build_subs.py` | Python | 生成字幕（PNG 降级路径） |
+| `build_subs_cues.py` | Python | 字幕时间轴切分 |
+| `check_subtitle_band.py` | Python | 字幕安全区检查 |
+| `bake_lut.py` | Python | 调色 LUT 烘焙 |
+| `bgm_seamless.py` | Python | 配乐无缝循环（等功率交叉） |
+| `eac-workbench.mjs` | Node | EAC 工作台交互 |
+| `eac-picker.mjs` | Node | 视觉模板选择 |
+| `fetch-assets.mjs` | Node | 素材抓取与登记 |
+| `layout_check.mjs` | Node | 版式校验 |
+| `geom_audit.mjs` | Node | 几何审计 |
+| `audit_overlaps.mjs` | Node | 元素重叠检查 |
 
-> AI生成
+---
+
+## 安装到 DSH（DeepSeek Harness）
+
+技能目录约定放在：
+
+```
+~/.dsh/skills/<技能名>/
+```
+
+```bash
+# 单一技能
+cp -r AI视频制作工具 ~/.dsh/skills/
+
+# 或全部外部技能
+cp -r 外部技能精简层/* ~/.dsh/skills/
+```
+
+重启 DSH 后，技能会被自动加载。
+调用方式：对话中说「做一条 N 秒的宣传片」「找素材」「配图」等，技能会被触发。
+
+---
+
+## 授权
+
+本整合包包含多个来源，**逐项授权见各目录内 LICENSE 文件**。
+
+| 部分 | 授权 |
+|---|---|
+| `AI视频制作工具/` | MIT（自有） |
+| `外部技能精简层/` 11 个来源 | 见下 |
+| EAC 工作台 | AGPL-3.0（**不含在本仓库**） |
+| ffmpeg | GPL 构建（**不含在本仓库**） |
+
+### 外部技能来源
+
+| 来源 | 上游 | 授权 |
+|---|---|---|
+| pbakaus/impeccable | https://github.com/pbakaus/impeccable | Apache-2.0 |
+| emilkowalski/skills | https://github.com/emilkowalski/skills | MIT |
+| cathrynlavery/diagram-design | https://github.com/cathrynlavery/diagram-design | MIT |
+| Leonxlnx/taste-skill | https://github.com/Leonxlnx/taste-skill | MIT |
+| Nutlope/hallmark | https://github.com/Nutlope/hallmark | MIT |
+| tt-a1i/archify | https://github.com/tt-a1i/archify | Apache-2.0 + MIT |
+| nextlevelbuilder/ui-ux-pro-max-skill | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | MIT |
+| zarazhangrui/frontend-slides | https://github.com/zarazhangrui/frontend-slides | MIT |
+| VoltAgent/awesome-design-md | https://github.com/VoltAgent/awesome-design-md | MIT |
+| JCodesMore/ai-website-cloner-template | https://github.com/JCodesMore/ai-website-cloner-template | MIT |
+| anthropics/skills | https://github.com/anthropics/skills | Apache-2.0 |
+
+均为 **2026-12-07 主干快照**，未固定 commit；要最新版请直接取上游。
+
+### 再分发义务
+
+1. **MIT**：保留原文 LICENSE 与版权声明，不得删除作者署名。
+2. **Apache-2.0**：保留 LICENSE 与 NOTICE；**修改过的文件须标注修改说明**。
+3. **AGPL-3.0**：分发 EAC 或衍生作品须提供完整源码，网络服务同样触发。
+4. **GPL 构建 ffmpeg**：内嵌二进制需提供对应源码获取方式。
+
+---
+
+## 内容使用提醒
+
+- **`VoltAgent/awesome-design-md`** 是 100+ 品牌的 DESIGN.md 合集（218 文件），
+  **不是可执行技能**。直接套用他人品牌风格会造成同质化，且部分品牌规范有独立使用限制。
+- **`JCodesMore/ai-website-cloner-template`** 用于克隆网页，涉及第三方页面授权与内容真实性，
+  仅建议学习其方法，不建议直接克隆他站上线。
+- **`zarazhangrui/frontend-slides`** 的 `bold-template-pack/`（71 文件）是现成模板包；
+  若要求「每片重新推导设计」，应只取 `SKILL.md` 的方法部分。
+
+---
+
+## 常见问题
+
+**Q: 渲染出来的视频画面空白 / 只有底色？**
+检查 Playwright 与 Chromium 是否装好：`npx playwright install chromium`。
+
+**Q: 字幕不显示？**
+本机无 libass，走 PNG overlay 降级路径。确认 Pillow 已装且 `build_subs.py` 正常执行。
+
+**Q: 中文字体缺失？**
+项目字体须**按授权自行获取**，不随本包分发。放到系统字体目录或项目内并指定路径。
+
+**Q: ffmpeg 报找不到 DLL？**
+`bin/` 下的 `avcodec-*.dll` 等必须与 `ffmpeg.exe` 同目录。
+
+**Q: 配乐循环有爆音 / 断续？**
+禁止简单平铺。用 `bgm_seamless.py` 的等功率交叉方案。
+
+---
+
+## 版本
+
+- 快照日期：**2026-12-07**
+- 主技能：56 文件，常驻 219 行
+- 外部技能层：786 文件 / 11 来源 / 45 技能单元
