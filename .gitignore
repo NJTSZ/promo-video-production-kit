@@ -1,0 +1,83 @@
+# ─────────────────────────────────────────────
+# 本仓库只存「环境配置」与「方法层」，不存任何产物。
+# 视频制作请在自己的工作区进行，产物不要提交到此仓库。
+# ─────────────────────────────────────────────
+
+# 成片与中间产物
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.gif
+*.mp3
+*.wav
+*.m4a
+*.aac
+
+# 图片（素材、截图、联络表、样片帧）
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+*.tiff
+*.psd
+*.ai
+
+# 帧序列 / 渲染中间件
+*-frames/
+.eac-frames-*/
+.eac/
+.outputs/
+镜头/
+输出/
+工程/
+.temp/
+
+# 字幕 / 调色等派生产物
+*.srt
+*.ass
+*.vtt
+*.cube
+*.drx
+*.prproj
+*.fcpxml
+
+# 依赖与构建
+node_modules/
+dist/
+build/
+*.tgz
+*.zip
+*.7z
+*.rar
+
+# 字体与纹理（体积大、授权各异，由 fetch_missing_assets.py 运行时下载）
+*.ttf
+*.otf
+*.woff
+*.woff2
+*.eot
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# 日志与临时
+*.log
+*.tmp
+*.bak
+*.bak-*
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 本仓库自身的例外：references 下的文档要保留
+!AI视频制作工具/references/*.md
+!AI视频制作工具/examples/*
