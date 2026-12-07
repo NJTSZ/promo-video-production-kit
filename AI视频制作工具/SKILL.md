@@ -11,6 +11,81 @@ description_cn: 确定性 HTML 逐帧渲染与 ffmpeg 帧级装配的视频制�
 
 链路：`（可选）模板选择 → 文案 → 配音实测 → 帧量化分镜 → 卡片/素材 → 逐帧渲染 → 帧级拼装 → 调色/混音/字幕 → 质检 → 交付`
 
+## 〇、首次使用：环境初始化（强制先跑）
+
+**触发条件**：本机尚未初始化，或 `scripts/bootstrap_env.py` 从未成功跑过。
+
+**判定方式**（任一满足即视为未初始化）：
+- 环境变量 `EAC_ROOT` 为空或指向的目录不存在；
+- 工作台 `http://127.0.0.1:4173/` 无法访问且本机无 EAC 安装。
+
+### 0.1 一键初始化
+
+```powershell
+# 默认装到 D:/_prodtools（非系统盘），全自动走国内镜像
+python scripts/bootstrap_env.py
+
+# 只检查不安装
+python scripts/bootstrap_env.py --dry-run
+
+# 指定其他非系统盘位置
+python scripts/bootstrap_env.py --root E:/_prodtools
+
+# 网络条件好、想用官方源
+python scripts/bootstrap_env.py --no-mirror
+```
+
+脚本会自动完成：运行时检查 → Python 依赖 → Playwright + Chromium → EAC 克隆与依赖 → 写环境变量文件 → 自检。
+
+### 0.2 不落系统盘的约定
+
+**所有重型资源默认装在 `D:/_prodtools`**，不写 `C:\Users\...` 或 `C:\Program Files`：
+
+| 资源 | 位置 | 体积量级 |
+|---|---|---|
+| EAC 工作台 | `D:/_prodtools/eac-design-world` | ~1.1 GB（含 node_modules） |
+| Playwright 包 | `D:/_prodtools/playwright` | ~50 MB |
+| Chromium 浏览器 | `D:/_prodtools/ms-playwright` | ~400 MB |
+| 环境变量文件 | `D:/_prodtools/env.ps1`、`env.sh` | — |
+
+环境变量 `PLAYWRIGHT_BROWSERS_PATH` **必须**指向 `D:/_prodtools/ms-playwright`，
+否则 `npx playwright install` 会默认写到 `C:\Users\<用户>\AppData\Local\ms-playwright`。
+
+### 0.3 国内镜像（已内置，默认启用）
+
+| 用途 | 镜像地址 |
+|---|---|
+| npm 包 | `https://registry.npmmirror.com` |
+| PyPI | `https://pypi.tuna.tsinghua.edu.cn/simple` |
+| Playwright 浏览器 | `https://registry.npmmirror.com/-/binary/playwright` |
+| GitHub 克隆 | `https://gh-proxy.com/` + 原始地址 |
+
+镜像不可用或你希望走官方源时，加 `--no-mirror` 重跑。
+
+### 0.4 初始化完成后
+
+```powershell
+# 加载环境变量（每次新终端都要执行一次）
+. "D:/_prodtools/env.ps1"
+
+# 启动工作台
+cd "D:/_prodtools/eac-design-world"
+node src/server.mjs
+```
+
+**工作台访问地址：`http://127.0.0.1:4173/`**
+
+后续所有流程命令（第三节）都以该地址为前置条件；工作台未启动时先启动，不要跳过。
+
+### 0.5 失败处理
+
+- **Node 版本过低**：需 ≥ 22，用 `nvm install 22` 或官网更新。
+- **ffmpeg 缺失**：不阻断初始化，但渲染会失败；装好后把 `bin/` 加入 `PATH`。
+- **克隆失败**：`--no-mirror` 重试，或手动 `git clone` 后设 `EAC_ROOT` 指向该目录。
+- **端口占用**：设 `EAC_PORT=4174` 后重启工作台，访问地址相应改为 `http://127.0.0.1:4174/`。
+
+---
+
 ## 一、常驻规则与成本控制
 
 1. **只常驻本文件**：`references/` 按文末索引单次按需读取，不在开场全量加载。
