@@ -120,7 +120,7 @@ node src/server.mjs
 - **反同质化的对象是本机历史项目**：禁止跨项目复制**视觉体系、页面设计模板、叙事结构、分镜设计**。用户明确要求沿用历史设计时，登记其指示原话。
 - 同一项目保持统一；不同项目不得只换文字套同一版式。调色、字体、节奏和构图均按本项目确定，不把历史项目参数当默认风格。
 - **参考库必须充分利用**：`外部技能精简层/`（11 个来源、45 个技能单元、含 100+ 品牌 DESIGN.md）与 EAC 内置模板库都是**打破单一的手段**，不是可复制对象。按要求读取 `references/design-resource-composition.md` 做复合使用。
-- **EAC 模板必须复合**：内置 motion 模板 **247 条**（另 website 191 / deck 81 / image 47 / document 13），细分类含文字与字卡、光效与强调、界面登场、转场、Cinematic、运镜与空间、交互演示、开场与品牌、数据与指标、节奏与蒙太奇、收尾等。一条成片应覆盖**开场 / 中段 / 转场 / 收尾**中至少 3 个环节，用 ≥3 个不同细分类的模板，同细分类不超过全片镜头数的 1/2；选定后须按本项目视觉体系改写，不得原样交付。
+- **EAC 模板必须复合**：内置 motion 模板 247 条，但**可渲染仅 46 条**（2026-12-07 实测），风格分布为 Presentation 7 / 图形 4 / 叙事 3 / 空间 2 / 科技 2 / 手绘 2 / 复古 2 / 产品 2 / Data-viz 2 等，「开场/转场/收尾」标签在可渲染池里几乎为空。规则：**按风格维度选 ≥3 个不同风格、≥3 条模板**，开场/转场用短模板与「图形」类兼任，不得全片同一风格；`sc-*` 等无渲染源的模板只作视觉参考。open-design 系默认英文文案，中文项目必须改写文案/字体/配色。选定后按本项目视觉体系改写，不得原样交付。
 - 技能目录只存方法论、通用纯函数和工具，不存项目卡片、工程样式、分镜、截图、素材或项目专属视觉资产。
 
 ## 三、标准流程命令
@@ -282,6 +282,7 @@ python scripts/preflight_check.py 成片.mp4 --expect 180 --fps 30 --band 30 --c
 | 场景 | 读取 |
 |---|---|
 | **设计推导、模板复合、参考库用法** | **`references/design-resource-composition.md`**（设计阶段必读） |
+| **模板清单、渲染参数、实测记录** | **`references/eac-render-verification.md`** |
 | 模板推荐、选择页、按模板出片 | `references/eac-picker-guide.md` |
 | 开工参数与预设 | `references/brief-and-presets.md` |
 | 素材真实性、处理、来源 | `references/authentic-assets.md`、`references/asset-pipeline.md`、`references/stock-asset-hunt.md`、`references/stock-sources.md`、`references/stock-workflow.md` |

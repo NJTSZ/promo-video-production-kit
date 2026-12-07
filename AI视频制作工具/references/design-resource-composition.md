@@ -22,21 +22,17 @@ EAC 内置模板 + 外部参考库方法 + 本项目原创推导。
 
 ### 2.1 规模与分类
 
-| kind | 条数 | 用途 |
-|---|---|---|
-| `motion` | **247** | 镜头、转场、字卡、动效（主用） |
-| `website` | 191 | 界面演示、网页类画面 |
-| `deck` | 81 | 演示稿类版面 |
-| `image` | 47 | 静态设计、封面、海报 |
-| `document` | 13 | 文档版式 |
+| kind | 条数 | 可渲染 | 用途 |
+|---|---|---|---|
+| `motion` | **247** | **46** | 镜头、转场、字卡、动效（主用） |
+| `website` | 191 | — | 界面演示、网页类画面 |
+| `deck` | 81 | — | 演示稿类版面 |
+| `image` | 47 | — | 静态设计、封面、海报 |
+| `document` | 13 | — | 文档版式 |
 
-`motion` 的细分类（实测计数）：
-
-```
-文字与字卡 25    光效与强调 23    界面登场 22    转场 19
-Cinematic 17    运镜与空间 13    交互演示 13    开场与品牌 11
-数据与指标 9     节奏与蒙太奇 8   收尾 7        图形 4
-```
+> **247 vs 46 是两回事**：247 是全部模板（含只能看预览的参考件），
+> 46 是有渲染源、能真正 `create` 出片的。出片只看 46。
+> `website/deck/document/image` **不走这条渲染链**，属于设计工作台。
 
 ### 2.2 查询命令
 
@@ -56,11 +52,23 @@ node scripts/eac-workbench.mjs templates --kind motion --renderable
 
 ### 2.3 复合使用规则
 
-1. **按环节分工**：开场取「开场与品牌」，中段取「数据与指标 / 界面登场」，转场取「转场」，收尾取「收尾 / 光效与强调」。
-2. **单条片子至少用 3 个不同模板**，且来自 3 个不同细分类。
-3. **同一细分类不超过全片镜头数的 1/2**，防止单一风格压制。
-4. **模板是起点不是终点**：选定后在 `create` 产出的源码上按本项目视觉体系改写配色、字体、节奏，不得原样交付。
-5. **优先 `--renderable`**：渲染源不可用的模板只能当视觉参考，不能直接出片，会拖慢交付。
+> ⚠️ **实测前提（2026-12-07 验证）**：可渲染池只有 **46 条**，且分布极不均匀——
+> `Presentation 7 / 图形 4 / 叙事 3 / 空间 2 / 科技 2 / 手绘 2 / 复古 2 / 产品 2 / Data-viz 2`，
+> 其余各 1 条。**「开场与品牌」「转场」「收尾」在可渲染池里几乎为空**（仅 `od-vt-frame-logo-outro` 一条 Intro-outro）。
+> 因此规则按**可渲染池的真实构成**制定，不按 247 条的标签分类制定。
+
+1. **风格维度优先**：从「图形 / 叙事 / 空间 / 科技 / 手绘 / 复古 / 产品 / Data-viz」中选 **≥3 个不同风格**，
+   每个风格用 1–2 条模板，避免全片同一视觉语言。
+2. **环节分工靠组合，不靠标签**：开场用短时长模板（如 `od-vt-frame-logo-outro`、`od-vt-frame-bold-poster`、
+   `od-vt-frame-glitch-title`）承担；中段用风格模板（`01-flat-vector`、`03-isometric`、`12-aurora-glass` 等）；
+   转场用「图形」类（`07-liquid`、`08-morph`）兼任；收尾复用 `od-vt-frame-logo-outro`。
+3. **单条片子 ≥3 条模板、≥3 个不同风格**，且**同一模板不得重复用于全片所有镜头**。
+4. **247 条里的非渲染模板只作视觉参考**：`sc-*` 系列（video-shotcraft 来源）渲染源为「无」，
+   可看预览理解手法，但**不能 create 出片**，选它们会导致渲染失败。
+5. **模板是起点不是终点**：选定后在 `create` 产出的源码上按本项目视觉体系改写。
+   **实测警告**：`open-design` 系模板默认是**英文文案**（如 `bold-poster` 输出 "Make it loud. Make it last."），
+   中文项目必须替换全部文案、字体与配色，否则直接出现英文成片。
+6. **优先 `--renderable`**：出片只能用这 46 条。
 
 ### 2.4 反同质化检查（对着历史项目）
 
@@ -145,11 +153,29 @@ node scripts/eac-workbench.mjs templates --kind motion --renderable
 ```
 
 **自检**：
-- 模板来源细分类 ≥ 3 个 ✅
+- 模板风格细分类 ≥ 3 个（从「图形/叙事/空间/科技/手绘/复古/产品/Data-viz」中数）✅
 - 与历史项目差异点 ≥ 3 条 ✅
-- 每个模板都写了改写要点 ✅
+- 每个模板都写了改写要点（含中文文案替换）✅
 
 不满足则重新推导，不得进入渲染。
+
+### 4.1 已验证可用的模板（46 条可渲染池实样）
+
+开场/标题类：`od-vt-frame-bold-poster`、`od-vt-frame-bold-signal`、`od-vt-frame-glitch-title`、
+`od-vt-frame-creative-voltage`、`od-vt-frame-electric-studio`
+
+收尾：`od-vt-frame-logo-outro`
+
+风格类（按视觉语言分）：`01-flat-vector`（扁平矢量）、`03-isometric`（等距城市）、
+`12-aurora-glass`（极光玻璃）、`09-bauhaus`（几何包豪斯）、`10-synthwave`（复古合成波）、
+`20-pixel`（像素世界）、`05-cel-boil`（逐帧手绘）、`02-line-art`（线条艺术）、
+`04-3d-render`（柔感三维）、`06-collage`（杂志拼贴）、`18-hanazi`（综艺花字)
+
+数据/信息：`od-vt-frame-pentagram-stat`、`od-vt-frame-data-chart-nyt`、`od-frame-flowchart-sticky`
+
+产品/宣传：`od-motion-product-promo`、`motion-promo-film`、`motion-promo-film-v2`、`od-video-shortform`
+
+> 完整清单用 `node scripts/eac-workbench.mjs templates --kind motion --renderable --limit 60` 拉取。
 
 ---
 
