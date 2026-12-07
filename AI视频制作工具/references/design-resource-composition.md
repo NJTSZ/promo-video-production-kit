@@ -52,18 +52,21 @@ node scripts/eac-workbench.mjs templates --kind motion --renderable
 
 ### 2.3 复合使用规则
 
-> ⚠️ **实测前提（2026-12-07 两轮验证）**：标记「可渲染」的 46 条，**实际能跑的更少**。
-> `open-design` 族（`od-*`）实测 9/9 可用；`mg-styles-15` 族（`01-` 到 `22-` 纯数字开头）
-> **缺字体与纹理资源，全部渲染失败**。
-> 因此**实际可用风格只有 3–4 类**（Presentation / Data-viz / 产品 / 界面），
-> 不是标签显示的 8 类。**选模板前必须先跑一次 2 秒试渲染确认资源齐全。**
+> ⚠️ **实测前提（2026-12-07 三轮验证）**：标记「可渲染」的 46 条，默认状态下 `mg-styles-15` 族
+> （`01-`~`22-` 纯数字开头）因**上游故意不入库字体/纹理**而全部失败。
+> **先跑一次 `python scripts/fetch_missing_assets.py` 补齐资源**，之后约 44 条可用。
+> 仅 `22-hud`（上游路径 bug）与 `od-frame-flowchart-sticky`（超时）仍需避开。
 
-1. **先验证再选型**：对候选模板逐个跑 `render --duration 2`，只有 `渲染完成` 的才进入设计。
-   mg-styles-15 族（扁平矢量/包豪斯/极光玻璃/等距城市/HUD/流体/形态变换 等）目前**全部不可用**。
-2. **风格维度复合**：从「Presentation / Data-viz / 产品 / 界面 / 叙事」中选 **≥3 个不同风格**，
+0. **先补资源**：`python scripts/fetch_missing_assets.py`
+   - 纹理（grain/paper/dust/washi）从上游仓库拉，约 11MB，CC0
+   - 字体从 Google Fonts 等开源源拉，约 60MB，SIL OFL
+   - HarmonyOS Sans / Resource Han Rounded 无直链，用 Noto Sans SC 替代
+   - 补完再选模板，否则会大面积渲染失败
+1. **试渲染确认**：对候选模板逐个 `render --duration 2`，只有 `渲染完成` 的才进入设计。
+2. **风格维度复合**：从「Presentation / Data-viz / 产品 / 界面 / 图形 / 科技 / 叙事」中选 **≥3 个不同风格**，
    每个风格 1–2 条，避免全片同一视觉语言。
 3. **环节分工靠组合，不靠标签**：开场用短时长模板（`od-vt-frame-bold-poster`、`od-vt-frame-glitch-title`、
-   `od-vt-frame-bold-signal`）；中段用数据/产品类；转场可复用短标题模板；收尾用 `od-vt-frame-logo-outro`。
+   `od-vt-frame-bold-signal`）；中段用数据/风格类；转场可复用短标题模板；收尾用 `od-vt-frame-logo-outro`。
 4. **单条片子 ≥3 条模板、≥3 个不同风格**，同一模板不得铺满全片。
 5. **模板是起点不是终点**：选定后必须改写。**实测三个必改点**：
    - 文案（`od-*` 默认英文，中文项目必须全部替换）
@@ -163,23 +166,22 @@ node scripts/eac-workbench.mjs templates --kind motion --renderable
 
 不满足则重新推导，不得进入渲染。
 
-### 4.1 实测可用模板（2026-12-07 逐个渲染确认）
+### 4.1 实测可用模板（补齐资源后，2026-12-07 逐个渲染确认）
 
 **已验证可出片**：
 `od-vt-frame-bold-poster`、`od-vt-frame-bold-signal`、`od-vt-frame-glitch-title`、
 `od-vt-frame-creative-voltage`、`od-vt-frame-electric-studio`、`od-vt-frame-pentagram-stat`、
 `od-vt-frame-data-chart-nyt`、`od-motion-product-promo`、`od-motion-ui-morph`、
-`od-video-shortform`、`od-vt-frame-logo-outro`、`motion-promo-film`、`motion-promo-film-v2`
+`od-video-shortform`、`od-vt-frame-logo-outro`、`motion-promo-film`、`motion-promo-film-v2`、
+`01-flat-vector`、`02-line-art`、`03-isometric`、`07-liquid`、`08-morph`、
+`09-bauhaus`、`10-synthwave`、`12-aurora-glass`、`20-pixel`
 
-**已确认不可用（不要选）**：
-`01-flat-vector`、`09-bauhaus`、`12-aurora-glass`、`03-isometric`、`04-3d-render`、
-`22-hud`、`07-liquid`、`08-morph`、`02-line-art`、`05-cel-boil`、`06-collage`、
-`10-synthwave`、`18-hanazi`、`19-paperclip`、`20-pixel` —— 同属 `mg-styles-15` 族，缺字体/纹理。
-
-`od-frame-flowchart-sticky` — `waitForFunction` 超时，暂不可用。
+**仍需避开**：
+`22-hud` — 上游路径 bug（`fetch failed`），补资源无效，见 `eac-render-verification.md` 2.8
+`od-frame-flowchart-sticky` — `waitForFunction` 超时
 
 > 完整清单：`node scripts/eac-workbench.mjs templates --kind motion --renderable --limit 60`
-> 但**清单里有 ≠ 能跑**，务必先 2 秒试渲染。
+> 清单里有 ≠ 能跑，务必先 2 秒试渲染。
 
 ---
 

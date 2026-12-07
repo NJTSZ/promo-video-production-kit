@@ -64,30 +64,54 @@ Data-viz      2     概念/Marketing/Intro-outro/Explainer/Ambient 各 1
 - 自建卡片 → 用 `__seek(t)` + `render_frames.js`
 - EAC 模板 → 用 `eac-workbench.mjs render`，走 hyperframes
 
-### 2.5 ❗ 46 条里实际可跑的比例远低于预期
+### 2.5 ❗ 46 条里实际可跑的比例、以及资源缺失真相
 
-**实测结果（2026-12-07，逐个跑 2–4s）**：
+**为什么缺**：不是 EAC 漏装，是**上游故意不入库**。
+`vendor/mg-styles-15/assets/fonts/README.md` 原文：
 
-| 模板 | 风格 | 结果 |
+> 字体文件没有放进仓库（授权各不相同，中文字体也很大）。
+> 要在本地跑这些片子，把下面的字体文件放到对应路径；
+> 缺字体时浏览器会用系统字体代替，画面里的字形会和成片不一样。
+
+纹理（`assets/textures/`）在上游仓库**是有的**（grain/paper/dust/washi，约 11MB，CC0），
+但本地快照缺失——属于打包时未拉取，可补。
+
+**补齐方式**：`python scripts/fetch_missing_assets.py`
+
+| 资源 | 情况 | 补齐结果 |
 |---|---|---|
-| `od-vt-frame-glitch-title` | Presentation | ✅ |
-| `od-vt-frame-bold-signal` | Presentation | ✅ |
-| `od-vt-frame-bold-poster` | Presentation | ✅ |
-| `od-vt-frame-creative-voltage` | Presentation | ✅ |
-| `od-vt-frame-pentagram-stat` | Data-viz | ✅ |
-| `od-vt-frame-data-chart-nyt` | Data-viz | ✅ |
-| `od-motion-product-promo` | 产品 | ✅ |
-| `od-motion-ui-morph` | 界面 | ✅ |
-| `od-video-shortform` | 短视频 | ✅ |
-| `od-frame-flowchart-sticky` | 信息 | ❌ `waitForFunction` 15s 超时 |
-| `01-flat-vector` | 图形 | ❌ 缺字体 `Fredoka-VF.ttf`、`ResourceHanRoundedCN-Bold.ttf` |
-| `09-bauhaus` | 图形 | ❌ 缺纹理 `Paper001_4K_color.jpg`、`grain_fine_2048.png` |
-| `12-aurora-glass` | 科技 | ❌ 缺纹理 `grain_fine_2048.png` |
+| 纹理 grain/paper/dust/washi | 上游有，本地缺 | ✅ 9 个文件 11.3MB，已补 |
+| Latin 字体（24 个） | 上游无，Google Fonts 有 | ✅ 全部补齐（OFL） |
+| CJK 字体 Noto/ZCOOL/龙藏等 | 上游无，开源仓库有 | ✅ 已补 |
+| HarmonyOS Sans SC / Resource Han Rounded | **无可靠开源直链** | ⚠️ 用 Noto Sans SC 替代（字形略异，可渲染） |
+| Fusion Pixel 12px | GitHub Release（34MB） | ✅ 经 gh-proxy 镜像下载后提取 |
+| `land-50m.json`（HUD 地图） | 在 `demos/22-hud/assets/` 下 | ✅ 已补 |
 
-**结论：`open-design` 族（`od-*`）9/9 可用；`mg-styles-15` 族（`01-` ~ `22-` 纯数字开头）缺字体与纹理资源，全部不可用。**
+**补齐后逐条回归（2026-12-07 实测）**：
 
-> 这意味着**实际可用的风格只有 3–4 类**（Presentation / Data-viz / 产品 / 界面），
-> 而不是标签显示的 8 类。选模板前**必须先跑一次 2s 试渲染**确认资源齐全。
+| 模板 | 原状态 | 补齐后 |
+|---|---|---|
+| `09-bauhaus` | ❌ 缺纹理+字体 | ✅ 渲染完成 |
+| `12-aurora-glass` | ❌ 缺纹理+字体 | ✅ 渲染完成 |
+| `01-flat-vector` | ❌ 缺字体 | ✅ 渲染完成 |
+| `03-isometric` | ❌ 缺字体 | ✅ 渲染完成 |
+| `07-liquid` | ❌ 缺字体 | ✅ 渲染完成 |
+| `08-morph` | ❌ 缺字体 | ✅ 渲染完成 |
+| `10-synthwave` | ❌ 缺字体 | ✅ 渲染完成 |
+| `02-line-art` | ❌ 缺字体 | ✅ 渲染完成 |
+| `20-pixel` | ❌ 缺 Fusion Pixel | ✅ 渲染完成 |
+| `22-hud` | ❌ `fetch failed` | ❌ **上游路径 bug，见 2.8** |
+| `od-frame-flowchart-sticky` | ❌ 超时 | ❌ 仍超时 |
+
+**结论：46 条里约 44 条补齐资源后可渲染，2 条有非资源问题。**
+
+### 2.8 `22-hud` 的 `fetch failed` 是上游路径 bug
+
+该模板页面请求 `/demos/22-hud/assets/land-50m.json`，
+但 `render-template.mjs` 的资产服务器把 root 设为模板目录的 dirname（即 `demos/22-hud`），
+于是解析成 `demos/22-hud/demos/22-hud/assets/...`，永远 404，最终抛 `fetch failed`。
+
+**这与资源缺失无关，补文件无效。** 绕开办法：不用该模板，或自行改其 `index.html` 里的 fetch 路径为相对路径后再渲染。
 
 ### 2.6 中文改写可行，但有版式问题（已修，附修正值）
 

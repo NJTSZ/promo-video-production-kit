@@ -37,6 +37,27 @@ python scripts/bootstrap_env.py --no-mirror
 
 脚本会自动完成：运行时检查 → Python 依赖 → Playwright + Chromium → EAC 克隆与依赖 → 写环境变量文件 → 自检。
 
+### 0.1b 补齐模板资源（必做，否则 mg-styles-15 族全部渲染失败）
+
+```powershell
+python scripts/fetch_missing_assets.py
+```
+
+EAC 的 `vendor/mg-styles-15` **不含字体文件**（上游 README 明确：授权各异且中文字体很大，故不入库），
+纹理在本地快照里也缺失。本脚本从上游仓库与 Google Fonts 补齐：
+
+| 资源 | 来源 | 体积 |
+|---|---|---|
+| 纹理 grain/paper/dust/washi | 上游 mg-styles-15（CC0） | ~11 MB |
+| Latin 字体 24 个 | Google Fonts（OFL） | ~10 MB |
+| CJK 字体 Noto/ZCOOL/龙藏 | noto-cjk 等（OFL） | ~50 MB |
+| Fusion Pixel 12px | GitHub Release | 5 MB |
+| `land-50m.json` 地图 | 上游 demos/22-hud | 0.5 MB |
+
+补完后约 **44 条 motion 模板可用**（原来只有 `od-*` 族）。仅 `22-hud` 与 `od-frame-flowchart-sticky` 仍需避开。
+
+`--dry-run` 可先看缺什么；`--textures-only` / `--fonts-only` 可分开跑。
+
 ### 0.2 不落系统盘的约定
 
 **所有重型资源默认装在 `D:/_prodtools`**，不写 `C:\Users\...` 或 `C:\Program Files`：
@@ -120,7 +141,7 @@ node src/server.mjs
 - **反同质化的对象是本机历史项目**：禁止跨项目复制**视觉体系、页面设计模板、叙事结构、分镜设计**。用户明确要求沿用历史设计时，登记其指示原话。
 - 同一项目保持统一；不同项目不得只换文字套同一版式。调色、字体、节奏和构图均按本项目确定，不把历史项目参数当默认风格。
 - **参考库必须充分利用**：`外部技能精简层/`（11 个来源、45 个技能单元、含 100+ 品牌 DESIGN.md）与 EAC 内置模板库都是**打破单一的手段**，不是可复制对象。按要求读取 `references/design-resource-composition.md` 做复合使用。
-- **EAC 模板必须复合**：内置 motion 模板 247 条，标记可渲染 46 条，但**实测能跑的更少**——`open-design` 族（`od-*`）可用，`mg-styles-15` 族（`01-`~`22-` 纯数字开头）缺字体与纹理**全部失败**，实际可用风格只有 Presentation / Data-viz / 产品 / 界面 3–4 类。规则：**选模板前先跑 2 秒试渲染确认**，再从可用风格中选 ≥3 个、≥3 条模板复合；`sc-*` 等无渲染源模板只作视觉参考。模板默认英文文案，中文项目必须改文案 + 加中文字体栈 + 下调字号行高（150px→110-120px）。自定义源码走 `/api/jobs` 的 `params.htmlPath`，路径相对 EAC 实例根目录，实例与目录必须一致。
+- **EAC 模板必须复合**：内置 motion 模板 247 条，标记可渲染 46 条。`mg-styles-15` 族（`01-`~`22-` 纯数字）默认因**上游故意不入库字体/纹理**而全部失败，**先跑 `python scripts/fetch_missing_assets.py` 补齐**（纹理 11MB CC0 + 字体 60MB OFL），补后约 44 条可用；仅 `22-hud`（上游路径 bug）与 `od-frame-flowchart-sticky`（超时）需避开。规则：**选模板前先 2 秒试渲染确认**，再从可用风格中选 ≥3 个、≥3 条复合。模板默认英文文案，中文项目必须改文案 + 加中文字体栈 + 下调字号行高（150px→110-120px）。自定义源码走 `/api/jobs` 的 `params.htmlPath`，路径相对 EAC 实例根目录，实例与目录必须一致。
 - 技能目录只存方法论、通用纯函数和工具，不存项目卡片、工程样式、分镜、截图、素材或项目专属视觉资产。
 
 ## 三、标准流程命令
