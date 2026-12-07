@@ -72,16 +72,38 @@ EAC 的 `vendor/mg-styles-15` **不含字体文件**（上游 README 明确：�
 环境变量 `PLAYWRIGHT_BROWSERS_PATH` **必须**指向 `D:/_prodtools/ms-playwright`，
 否则 `npx playwright install` 会默认写到 `C:\Users\<用户>\AppData\Local\ms-playwright`。
 
-### 0.3 国内镜像（已内置，默认启用）
+### 0.3 国内镜像（多路径，自动回退）
 
-| 用途 | 镜像地址 |
-|---|---|
-| npm 包 | `https://registry.npmmirror.com` |
-| PyPI | `https://pypi.tuna.tsinghua.edu.cn/simple` |
-| Playwright 浏览器 | `https://registry.npmmirror.com/-/binary/playwright` |
-| GitHub 克隆 | `https://gh-proxy.com/` + 原始地址 |
+每类资源配置 2–4 条下载路径，主源失败自动切下一条：
 
-镜像不可用或你希望走官方源时，加 `--no-mirror` 重跑。
+| 用途 | 国内优先（默认） | 官方优先（`--mirror-set global`） |
+|---|---|---|
+| npm 包 | npmmirror → 华为云 | npmjs.org → npmmirror |
+| PyPI | 清华 TUNA → 阿里云 → 中科大 | pypi.org → 清华 |
+| Playwright 浏览器 | npmmirror `/-/binary/playwright` | playwright.azureedge.net → npmmirror |
+| GitHub 克隆 | gh-proxy → ghfast | 直连 → gh-proxy → ghfast |
+| 字体/纹理文件 | gh-proxy → ghfast → 直连 → jsDelivr | 直连 → gh-proxy → ghfast → jsDelivr |
+
+```powershell
+# 国内优先（默认，适合中国大陆网络）
+python scripts/bootstrap_env.py
+
+# 官方优先（有代理时更快）
+python scripts/bootstrap_env.py --mirror-set global
+
+# 完全不用镜像
+python scripts/bootstrap_env.py --no-mirror
+
+# 实测各镜像当前可用性
+python scripts/mirrors.py --test
+```
+
+> **已实测剔除的失效地址**（2026-12-08）：`mirrors.cloud.tencent.com/npm/`（404）、
+> `ghproxy.net`（不通）、`mirror.ghproxy.com`（不通）、`gitee.com/mirrors/fonts`（404）、
+> `cdn.npmmirror.com/binaries/playwright`（404，须用 `/-/binary/playwright`）。
+> 不把它们写进默认链，避免使用者卡在无效路径上。
+
+字体授权与来源详见 `references/font-sources.md`。
 
 ### 0.4 初始化完成后
 
@@ -323,6 +345,7 @@ python scripts/preflight_check.py 成片.mp4 --expect 180 --fps 30 --band 30 --c
 | 场景 | 读取 |
 |---|---|
 | **固化规则、目录职责、更新流程** | **`references/package-integrity.md`** |
+| **字体/纹理来源、授权、镜像清单** | **`references/font-sources.md`** |
 | **设计推导、模板复合、参考库用法** | **`references/design-resource-composition.md`**（设计阶段必读） |
 | **模板清单、渲染参数、实测记录** | **`references/eac-render-verification.md`** |
 | 模板推荐、选择页、按模板出片 | `references/eac-picker-guide.md` |

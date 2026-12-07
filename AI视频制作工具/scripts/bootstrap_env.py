@@ -22,12 +22,51 @@ import urllib.request
 sys.stdout.reconfigure(encoding='utf-8')
 
 # ---------------- 国内镜像 ----------------
-MIRRORS = {
-    "npm": "https://registry.npmmirror.com",
-    "pypi": "https://pypi.tuna.tsinghua.edu.cn/simple",
-    "playwright": "https://registry.npmmirror.com/-/binary/playwright",
-    "github_proxy": "https://gh-proxy.com/",
+# ─────────────────────────────────────────────────────────────
+# 多镜像配置：每类资源多条路径，主源失败自动回退
+# 实测 2026-12-08；失效地址已剔除（见 references/font-sources.md 第一节）
+# ─────────────────────────────────────────────────────────────
+MIRRORS_CN = {
+    "npm": [
+        "https://registry.npmmirror.com",
+        "https://mirrors.huaweicloud.com/repository/npm/",
+    ],
+    "pypi": [
+        "https://pypi.tuna.tsinghua.edu.cn/simple",
+        "https://mirrors.aliyun.com/pypi/simple",
+        "https://mirrors.ustc.edu.cn/pypi/simple",
+    ],
+    "playwright": [
+        "https://registry.npmmirror.com/-/binary/playwright",
+    ],
+    "github_proxy": [
+        "https://gh-proxy.com/",
+        "https://ghfast.top/",
+    ],
 }
+
+MIRRORS_GLOBAL = {
+    "npm": [
+        "https://registry.npmjs.org",
+        "https://registry.npmmirror.com",
+    ],
+    "pypi": [
+        "https://pypi.org/simple",
+        "https://pypi.tuna.tsinghua.edu.cn/simple",
+    ],
+    "playwright": [
+        "https://playwright.azureedge.net",
+        "https://registry.npmmirror.com/-/binary/playwright",
+    ],
+    "github_proxy": [
+        "",
+        "https://gh-proxy.com/",
+        "https://ghfast.top/",
+    ],
+}
+
+# 当前生效的镜像策略（由 --mirror-set 决定）
+MIRRORS = MIRRORS_CN
 
 DEFAULT_ROOT = "D:/_prodtools"
 EAC_REPO = "https://github.com/Ebony-Vinyl/EAC-design-world.git"
@@ -41,6 +80,18 @@ PY_DEPS = [
     ("python-docx", "1.2.0"),
     ("python-pptx", "1.0.2"),
 ]
+
+
+
+def first_of(kind):
+    """取该类资源的首选地址（列表首项）。"""
+    v = MIRRORS.get(kind) or []
+    return v[0] if v else ''
+
+
+def each_of(kind):
+    """取该类资源的全部候选（用于逐个重试）。"""
+    return list(MIRRORS.get(kind) or [])
 
 
 def sh(cmd, cwd=None, env=None, check=True, quiet=False):
@@ -132,9 +183,9 @@ def pip_install(use_mirror):
     step("2/6  Python 依赖")
     args = [sys.executable, "-m", "pip", "install"]
     if use_mirror:
-        args += ["-i", MIRRORS["pypi"]]
+        args += ["-i", first_of("pypi")]
     args += ["--quiet"] + [f"{n}=={v}" for n, v in PY_DEPS]
-    print(f"  pip 源: {MIRRORS['pypi'] if use_mirror else '官方 PyPI'}")
+    print(f"  pip 源: {first_of('pypi') if use_mirror else '官方 PyPI'}")
     sh(args)
     print("  [OK] Python 依赖安装完成")
 
@@ -152,7 +203,7 @@ def npm_install_playwright(root, use_mirror):
 
     env = {}
     if use_mirror:
-        env["npm_config_registry"] = MIRRORS["npm"]
+        env["npm_config_registry"] = first_of("npm")
 
     sh(["npm", "install", "playwright@1.64.1", "--no-audit", "--no-fund"],
        cwd=pw_dir, env=env)
@@ -162,11 +213,11 @@ def npm_install_playwright(root, use_mirror):
     os.makedirs(browsers, exist_ok=True)
     pw_env = {"PLAYWRIGHT_BROWSERS_PATH": browsers}
     if use_mirror:
-        pw_env["PLAYWRIGHT_DOWNLOAD_HOST"] = MIRRORS["playwright"]
+        pw_env["PLAYWRIGHT_DOWNLOAD_HOST"] = first_of("playwright")
 
     print(f"  浏览器目录: {browsers}")
     if use_mirror:
-        print(f"  下载镜像:   {MIRRORS['playwright']}")
+        print(f"  下载镜像:   {first_of('playwright')}")
     sh(["npx", "--yes", "playwright", "install", "chromium"],
        cwd=pw_dir, env=pw_env)
     print("  [OK] Playwright + Chromium 就绪")
@@ -216,15 +267,23 @@ def clone_eac(root, use_mirror):
         else:
             print("  缺少 node_modules，迁移后需安装依赖")
             shutil.copytree(local, target, dirs_exist_ok=True)
-            env = {"npm_config_registry": MIRRORS["npm"]} if use_mirror else {}
+            env = {"npm_config_registry": first_of("npm")} if use_mirror else {}
             sh(["npm", "install", "--no-audit", "--no-fund"], cwd=target, env=env)
             return target
 
-    # 本机无安装，走网络克隆（带重试与镜像回退）
+    # 本机无安装，走网络克隆（多个代理依次回退，最后直连）
     urls = []
-    if use_mirror:
-        urls.append(MIRRORS["github_proxy"] + EAC_REPO)
+    for proxy in each_of("github_proxy"):
+        if proxy:
+            urls.append(proxy + EAC_REPO)
     urls.append(EAC_REPO)
+    # 去重保序
+    _seen, _uniq = set(), []
+    for u in urls:
+        if u not in _seen:
+            _seen.add(u)
+            _uniq.append(u)
+    urls = _uniq
 
     last_err = None
     for url in urls:
@@ -257,7 +316,7 @@ def clone_eac(root, use_mirror):
         except Exception:
             pass
 
-    env = {"npm_config_registry": MIRRORS["npm"]} if use_mirror else {}
+    env = {"npm_config_registry": first_of("npm")} if use_mirror else {}
     print("  安装依赖（可能较慢）…")
     sh(["npm", "install", "--no-audit", "--no-fund"], cwd=target, env=env)
     print("  [OK] EAC 依赖安装完成")
@@ -275,8 +334,8 @@ def write_env_file(root, eac, pw_dir, browsers):
         f'$env:EAC_URL  = "http://127.0.0.1:{EAC_PORT}"',
         f'$env:PLAYWRIGHT_BROWSERS_PATH = "{browsers}"',
         f'$env:NODE_PATH = "{os.path.join(pw_dir, "node_modules")}"',
-        f'$env:npm_config_registry = "{MIRRORS["npm"]}"',
-        f'$env:PIP_INDEX_URL = "{MIRRORS["pypi"]}"',
+        f'$env:npm_config_registry = "{first_of("npm")}"',
+        f'$env:PIP_INDEX_URL = "{first_of("pypi")}"',
     ]
     envfile = os.path.join(root, "env.ps1")
     with open(envfile, "w", encoding="utf-8-sig") as f:
@@ -338,15 +397,25 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=DEFAULT_ROOT, help="安装根目录（默认 D:/_prodtools）")
     ap.add_argument("--no-mirror", action="store_true", help="使用官方源而非国内镜像")
+    ap.add_argument("--mirror-set", choices=["cn", "global"], default="cn",
+                    help="镜像策略：cn=国内优先（默认），global=官方优先")
     ap.add_argument("--dry-run", action="store_true", help="只检查不安装")
     ap.add_argument("--skip-eac", action="store_true", help="跳过 EAC 克隆")
     a = ap.parse_args()
+
+    # 按策略切换镜像表
+    global MIRRORS
+    if a.no_mirror:
+        MIRRORS = MIRRORS_GLOBAL
+    else:
+        MIRRORS = MIRRORS_CN if a.mirror_set == 'cn' else MIRRORS_GLOBAL
 
     root = os.path.abspath(a.root)
     use_mirror = not a.no_mirror
 
     print(f"安装根目录: {root}")
-    print(f"包源:       {'国内镜像' if use_mirror else '官方源'}")
+    label = "官方优先" if (a.no_mirror or a.mirror_set == "global") else "国内优先"
+    print(f"包源:       {label}（每类资源多条路径，失败自动回退）")
     if use_mirror:
         for k, v in MIRRORS.items():
             print(f"  {k:<14} {v}")

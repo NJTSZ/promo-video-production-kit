@@ -96,19 +96,51 @@ SUBSTITUTES = {
 }
 
 
-def fetch(url, dst, tag=''):
-    req = urllib.request.Request(url, headers={'User-Agent': 'dsh-bootstrap'})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        data = r.read()
-    if len(data) < 1024:
-        raise ValueError(f'内容过小 ({len(data)} B)')
-    if tag == 'font' and data[:4] not in (b'\x00\x01\x00\x00', b'true', b'OTTO',
-                                          b'wOFF', b'wOF2'):
-        raise ValueError(f'不是字体文件 ({data[:4]!r})')
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    with open(dst, 'wb') as f:
-        f.write(data)
-    return len(data)
+# 当前镜像策略（由 main() 根据 --mirror-set 设置）
+_MIRROR_MODE = 'cn'
+
+
+def _candidates(url):
+    """把单个 URL 展开成多镜像候选，按 --mirror-set 策略排序。
+
+    实测 2026-12-08：
+      raw.githubusercontent 直连 / gh-proxy / ghfast / jsDelivr 均可达
+    """
+    mode = _MIRROR_MODE
+    try:
+        from mirrors import raw_candidates
+        return raw_candidates(url, mode)
+    except Exception:
+        # 兜底：即便 mirrors.py 不在，也保证有直连与两个常用代理
+        return [u for u in (url,
+                            'https://gh-proxy.com/' + url,
+                            'https://ghfast.top/' + url) if u]
+
+
+def fetch(url, dst, tag='', quiet=False):
+    """带多镜像回退的下载。依次尝试候选，第一个成功的落地。"""
+    last = None
+    cands = _candidates(url)
+    for i, u in enumerate(cands):
+        try:
+            req = urllib.request.Request(u, headers={'User-Agent': 'dsh-bootstrap'})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                data = r.read()
+            if len(data) < 1024:
+                raise ValueError(f'内容过小 ({len(data)} B)')
+            if tag == 'font' and data[:4] not in (b'\x00\x01\x00\x00', b'true',
+                                                  b'OTTO', b'wOFF', b'wOF2'):
+                raise ValueError(f'不是字体文件 ({data[:4]!r})')
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, 'wb') as f:
+                f.write(data)
+            if i > 0 and not quiet:
+                print(f'      （主源失败，已回退到第 {i+1} 条路径）')
+            return len(data)
+        except Exception as e:
+            last = e
+            continue
+    raise ValueError(f'全部 {len(cands)} 条路径均失败；最后错误：{last}')
 
 
 def do_textures(root, dry):
@@ -133,7 +165,7 @@ def do_textures(root, dry):
                 print(f'  - {x["path"]}  (缺失 {x.get("size", 0)/1024/1024:.1f} MB)')
                 continue
             try:
-                n = fetch(RAW.format(x['path']), dst)
+                n = fetch(RAW.format(x['path']), dst, quiet=True)
                 print(f'  ✓ {x["path"]:<44} {n/1024/1024:>5.2f} MB')
                 ok += 1
             except Exception as e:
@@ -159,7 +191,7 @@ def do_fonts(root, dry):
         last = ''
         for u in urls:
             try:
-                n = fetch(u, dst, 'font')
+                n = fetch(u, dst, 'font', quiet=True)
                 print(f'  ✓ {rel:<58} {n/1024:>6.0f} KB')
                 ok += 1
                 got = True
@@ -212,7 +244,13 @@ def main():
     ap.add_argument('--textures-only', action='store_true')
     ap.add_argument('--fonts-only', action='store_true')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--mirror-set', choices=['cn', 'global'], default='cn',
+                    help='镜像策略：cn=国内优先，global=官方优先（默认 cn）')
     a = ap.parse_args()
+
+    # 把镜像策略传给 fetch() 使用
+    global _MIRROR_MODE
+    _MIRROR_MODE = a.mirror_set
 
     root = os.path.abspath(a.root)
     vendor = os.path.join(root, 'vendor', 'mg-styles-15')
