@@ -344,6 +344,7 @@ python scripts/preflight_check.py 成片.mp4 --expect 180 --fps 30 --band 30 --c
 
 | 场景 | 读取 |
 |---|---|
+| **静音检测、节拍对齐、平台预设** | **`references/editing-enhancements.md`** |
 | **固化规则、目录职责、更新流程** | **`references/package-integrity.md`** |
 | **字体/纹理来源、授权、镜像清单** | **`references/font-sources.md`** |
 | **设计推导、模板复合、参考库用法** | **`references/design-resource-composition.md`**（设计阶段必读） |
@@ -360,6 +361,6 @@ python scripts/preflight_check.py 成片.mp4 --expect 180 --fps 30 --band 30 --c
 | 循环片与配乐 | `references/loop-and-music.md`、`references/bgm-sourcing.md` |
 | 故障详查 | `references/pitfalls-full.md` |
 
-**脚本速查**：`toolcheck/make-launcher/eac-picker/eac-workbench`（开工）；`fetch-assets/prepare_assets`（素材）；`make_cuts/plan_from_voice`（时间线）；`render_frames/rec_nosub/frames_to_mp4`（渲染）；`assemble/rebuild`（装配）；`bake_lut`（调色）；`tts/build_subs/build_subs_cues/voice_fix/mix_voice/mix_master/bgm_seamless`（音字幕）；`preflight_check/qa/qc_drift/audit_overlaps/geom_audit/layout_check/check_subtitle_band`（质检）。实际文件名与扩展名以 `scripts/` 目录为准。
+**脚本速查**：`toolcheck/make-launcher/eac-picker/eac-workbench`（开工）；`fetch-assets/prepare_assets`（素材）；`make_cuts/plan_from_voice`（时间线）；`render_frames/rec_nosub/frames_to_mp4`（渲染）；`assemble/rebuild`（装配）；`bake_lut`（调色）；`tts/build_subs/build_subs_cues/voice_fix/mix_voice/mix_master/bgm_seamless`（音字幕）；`preflight_check/qa/qc_drift/audit_overlaps/geom_audit/layout_check/check_subtitle_band`（质检）；`detect_silence`（剪停顿，`--speech-aware` 保住句内换气）；`detect_beats`（测 BPM 与卡点，`--snap` 吸附）；`platform_preset`（平台规格与安全区）。实际文件名与扩展名以 `scripts/` 目录为准。
 
 `examples/` 仅含通用配置样例与无视觉样式的纯函数示例，不作为项目设计模板。
